@@ -1,6 +1,9 @@
 {
   "domain": "flowq",
   "name": "FlowQ",
+  "categories": [
+    "computers_network.printers"
+  ],
   "codeowners": [
     "@malamaker"
   ],
