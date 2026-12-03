@@ -1,0 +1,69 @@
+# Third-party actions are pinned to commit SHAs, with the version in a trailing
+# comment that dependabot reads and rewrites. A tag can be repointed by whoever
+# controls the action; a SHA cannot. Do not replace these with tags.
+#
+# The pin covers the action's own code only. hassfest and the HACS action each
+# run a container image their maintainers publish under a moving tag
+# (ghcr.io/home-assistant/hassfest, ghcr.io/hacs/action:main), so those two
+# jobs run whatever image is current. They only read the repository.
+
+name: ci
+
+on:
+  pull_request:
+  push:
+  schedule:
+    - cron: "17 4 * * 1"  # weekly, so a Home Assistant change that breaks validation shows up
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hassfest:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: home-assistant/actions/hassfest@07f46fd2e19967768b5fd3000f91f857452b767c # 2026.11.0
+
+  # The HACS action validates only public repositories (it inspects the GitHub
+  # repository itself), so it is skipped while this one is private. A green run
+  # of this job is a precondition of the first public release. Scheduled runs
+  # carry no repository object in their event, so the job skips there too.
+  hacs:
+    if: ${{ github.event.repository && !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: hacs/action@d556e736723344f83838d08488c983a15381059a # 22.5.0
+        with:
+          category: integration
+          comment: false
+
+  lint-and-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements_test.txt
+      - run: ruff format --check .
+      - run: ruff check .
+      - run: python -m pytest -q --cov=custom_components.flowq --cov-branch --cov-report=term-missing:skip-covered --cov-report=json:.cache/coverage.json
+      - run: python tools/coverage_gate.py .cache/coverage.json
+
+  # The guard over the tree and over every commit, plus its self-test, which
+  # proves each pattern can actually fail.
+  guard:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: bash tools/leak-check.sh
+      - run: bash tools/leak-check.sh --history
+      - run: bash tools/test-guard.sh

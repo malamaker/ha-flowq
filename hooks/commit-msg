@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Refuse a commit message that matches one of the maintainer's own patterns.
+#
+# The tree scan and the pre-commit hook cannot see a commit message. CI's
+# `tools/leak-check.sh --history` catches a bad message after a push; this
+# catches it before the commit exists. The patterns are the `label|regex` lines
+# in tools/leak-check.local, which git ignores, so each maintainer decides what
+# their own messages must never carry. Without that file this hook passes.
+#
+# Every line above git's scissors line is checked, `#` lines included: a
+# message given with -m keeps them. Below the scissors is the diff that
+# `git commit -v` shows, which is not part of the message. Only a scissors line
+# followed by git's own notice counts, so a bare scissors line typed into a -m
+# message hides nothing; one typed together with git's exact notice still
+# does, and only a local `tools/leak-check.sh --history` would then catch it.
+# Where git's notice is translated, nothing is cut: the hook then checks the
+# diff as well, which can only block more.
+set -uo pipefail
+
+msg_file="$1"
+local_file="$(git rev-parse --show-toplevel 2>/dev/null || pwd)/tools/leak-check.local"
+[ -f "$local_file" ] || exit 0
+
+cut="$(awk '/^# -* >8 -*$/ { s = NR; next }
+  s && NR == s + 1 && /^# Do not modify or remove the line above/ { print s; exit }
+  { s = 0 }' "$msg_file")"
+if [ -n "$cut" ]; then
+  msg="$(head -n "$((cut - 1))" "$msg_file")"
+else
+  msg="$(cat "$msg_file")"
+fi
+
+fail=0
+n=0
+while IFS= read -r line || [ -n "$line" ]; do
+  n=$((n + 1))
+  line="${line%$'\r'}"
+  [[ "$line" =~ ^[[:space:]]*(#|$) ]] && continue
+  regex="${line#*|}"
+  if [[ "$line" != *'|'* ]] || [ -z "$regex" ]; then
+    echo "COMMIT BLOCKED: tools/leak-check.local:$n: expected 'label|regex'."
+    fail=1
+    continue
+  fi
+  label="${line%%|*}"
+  # No pipe into grep -q: under pipefail an early exit reads as no match.
+  grep -E -- "$regex" <<<"$msg" >/dev/null
+  case $? in
+    0) echo "COMMIT BLOCKED: the message matches '${label}' from tools/leak-check.local."; fail=1 ;;
+    1) ;;
+    *) echo "COMMIT BLOCKED: tools/leak-check.local:$n: invalid regular expression."; fail=1 ;;
+  esac
+done < "$local_file"
+
+if [ "$fail" -ne 0 ]; then
+  echo "Reword the message, or fix tools/leak-check.local."
+  exit 1
+fi
+exit 0

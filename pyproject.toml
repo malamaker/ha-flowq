@@ -1,0 +1,15 @@
+# Tool configuration only. This repository is not a Python package: the
+# integration ships as files through HACS. Development dependencies are in
+# requirements_test.txt.
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "--strict-markers"

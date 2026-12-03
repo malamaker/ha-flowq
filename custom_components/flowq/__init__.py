@@ -1,0 +1,107 @@
+"""The FlowQ integration.
+
+Connects Home Assistant to a FlowQ print farm through FlowQ's public API. A
+config entry is one FlowQ account; each printer it exposes is a device.
+"""
+
+from __future__ import annotations
+
+from homeassistant.const import CONF_API_KEY, Platform
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.typing import ConfigType
+
+from .api import FlowQAuthError, FlowQClient
+from .const import DOMAIN, PRESSING_KEY, STORE_VERSION
+from .coordinator import FlowQConfigEntry, FlowQCoordinator
+
+# Configured through the UI only; YAML configuration is not supported.
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR]
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Set up the integration. Nothing to do until a config entry exists."""
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: FlowQConfigEntry) -> bool:
+    """Set up one FlowQ account."""
+    try:
+        client = FlowQClient(async_get_clientsession(hass), entry.data[CONF_API_KEY])
+    except FlowQAuthError:
+        raise ConfigEntryAuthFailed(
+            translation_domain=DOMAIN, translation_key="auth_failed"
+        ) from None
+    coordinator = FlowQCoordinator(hass, entry, client)
+    await coordinator.async_load()
+    await coordinator.async_config_entry_first_refresh()
+    entry.runtime_data = coordinator
+    # The account device exists before any printer names it as its hub.
+    coordinator.account_device_id = (
+        dr.async_get(hass)
+        .async_get_or_create(
+            config_entry_id=entry.entry_id,
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=entry.title,
+            manufacturer="FlowQ",
+            entry_type=dr.DeviceEntryType.SERVICE,
+        )
+        .id
+    )
+    _remove_unexposed_devices(hass, entry, coordinator)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: FlowQConfigEntry) -> bool:
+    """Unload one FlowQ account."""
+    unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if unloaded:
+        await entry.runtime_data.async_save()
+    return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: FlowQConfigEntry) -> None:
+    """Delete what the entry stored, so adding the account again starts clean."""
+    await Store(hass, STORE_VERSION, f"{DOMAIN}.{entry.entry_id}").async_remove()
+    hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    hass.data.get(PRESSING_KEY, {}).pop(entry.entry_id, None)
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: FlowQConfigEntry, device: dr.DeviceEntry
+) -> bool:
+    """Let the user delete a printer that was in neither listing of the latest update.
+
+    Only after an update in which both listings answered: a printer missing
+    because a listing failed is not missing. It may still be offline rather
+    than gone; the user decides, and FlowQ listing it again brings it back.
+    """
+    coordinator: FlowQCoordinator | None = getattr(entry, "runtime_data", None)
+    if coordinator is None or not coordinator.last_update_success:
+        return False
+    data = coordinator.data
+    ids = {i[1] for i in device.identifiers if i[0] == DOMAIN}
+    if not (data.idle_ok and data.active_ok) or entry.entry_id in ids or ids & set(data.printers):
+        return False
+    await coordinator.async_forget(ids)
+    return True
+
+
+@callback
+def _remove_unexposed_devices(
+    hass: HomeAssistant, entry: FlowQConfigEntry, coordinator: FlowQCoordinator
+) -> None:
+    """A printer unticked in options loses its device, and so its entities."""
+    registry = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(registry, entry.entry_id):
+        ids = {i[1] for i in device.identifiers if i[0] == DOMAIN}
+        if entry.entry_id in ids or any(coordinator.exposed(i) for i in ids):
+            continue
+        registry.async_remove_device(device.id)

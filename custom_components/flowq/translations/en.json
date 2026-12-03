@@ -1,0 +1,139 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to FlowQ",
+        "description": "Create an API key in FlowQ's settings and paste it here. Home Assistant uses it to read your printers' status and to mark printers ready.",
+        "data": {
+          "api_key": "API key"
+        },
+        "data_description": {
+          "api_key": "The full key, in the form key-id.secret, exactly as FlowQ shows it."
+        }
+      },
+      "select_printers": {
+        "title": "Choose printers",
+        "description": "FlowQ listed {count} printers as idle. Untick any you do not want in Home Assistant. Printers that are printing right now are not listed yet; they appear when FlowQ next lists them as idle.",
+        "data": {
+          "printers": "Printers",
+          "auto_add": "Add new printers automatically"
+        },
+        "data_description": {
+          "printers": "Each ticked printer becomes a device with status sensors and a Ready button.",
+          "auto_add": "When FlowQ lists a printer this integration has not seen before, add it as a device without asking."
+        }
+      },
+      "reauth_confirm": {
+        "title": "FlowQ needs a new API key",
+        "description": "FlowQ refused the API key for {title}. Enter a new key for the same FlowQ account.",
+        "data": {
+          "api_key": "API key"
+        },
+        "data_description": {
+          "api_key": "The full key, in the form key-id.secret, exactly as FlowQ shows it."
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "FlowQ refused this API key, or it is not a complete key. Check that you copied all of it.",
+      "cannot_connect": "Could not reach FlowQ, or FlowQ is busy. Try again in a minute.",
+      "unknown": "Unexpected error. Check the Home Assistant log for details.",
+      "cannot_verify_account": "This key works, but FlowQ lists no printers for it right now, so Home Assistant cannot confirm it belongs to the same account. Try again when at least one printer is online, or remove the integration and add it again with the new key."
+    },
+    "abort": {
+      "already_configured": "This FlowQ account is already set up, with this key or another one.",
+      "reauth_successful": "The API key was updated.",
+      "wrong_account": "This key does not see any of the printers this integration already knows, so it looks like a different FlowQ account. To switch accounts, remove the integration and add it again."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "FlowQ options",
+        "data": {
+          "printers": "Printers",
+          "auto_add": "Add new printers automatically",
+          "scan_interval": "Update interval"
+        },
+        "data_description": {
+          "printers": "Ticked printers are devices in Home Assistant. Unticking one removes its device and entities.",
+          "auto_add": "When FlowQ lists a printer this integration has not seen before, add it as a device without asking.",
+          "scan_interval": "How often to read FlowQ, in seconds (15 to 3600). FlowQ allows 300 requests a minute per account, shared with anything else using it; each update makes two."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "api_reachable": {
+        "name": "FlowQ connection"
+      }
+    },
+    "button": {
+      "ready": {
+        "name": "Ready"
+      }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": {
+          "preparing": "Preparing",
+          "starting": "Starting",
+          "printing": "Printing",
+          "idle": "Idle",
+          "busy": "Busy",
+          "ready": "Ready",
+          "attention": "Needs attention",
+          "paused": "Paused",
+          "stopped": "Stopped",
+          "finished": "Finished",
+          "error": "Error"
+        },
+        "state_attributes": {
+          "raw_status": {
+            "name": "FlowQ status"
+          }
+        }
+      },
+      "time_left": {
+        "name": "Time left"
+      },
+      "current_file": {
+        "name": "Current file"
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Neither of FlowQ's printer listings answered."
+    },
+    "rate_limited": {
+      "message": "FlowQ's rate limit was reached; the next read waits {seconds} seconds."
+    },
+    "auth_failed": {
+      "message": "FlowQ refused the API key."
+    },
+    "ready_refused": {
+      "message": "FlowQ did not mark {printer} ready. FlowQ gives no reason; check the printer in FlowQ."
+    },
+    "ready_error_status": {
+      "message": "FlowQ answered the Ready press for {printer} with an error ({status}). Check FlowQ before pressing again."
+    },
+    "ready_no_answer": {
+      "message": "No answer from FlowQ for the Ready press for {printer}. It may or may not have been received: check FlowQ before pressing again."
+    },
+    "ready_rate_limited": {
+      "message": "FlowQ's rate limit was reached, so {printer} was not marked ready. Try again in {seconds} seconds."
+    },
+    "ready_auth_failed": {
+      "message": "FlowQ refused the API key, so {printer} was not marked ready. Re-authenticate the integration."
+    },
+    "ready_in_progress": {
+      "message": "A Ready press for {printer} is already waiting for FlowQ. Nothing more was sent."
+    },
+    "ready_unusable_answer": {
+      "message": "FlowQ answered the Ready press for {printer} with something this integration cannot read. Check FlowQ before pressing again."
+    }
+  }
+}

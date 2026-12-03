@@ -1,0 +1,9 @@
+{
+  "entity": {
+    "button": {
+      "ready": {
+        "default": "mdi:printer-3d-nozzle"
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "domain": "flowq",
+  "name": "FlowQ",
+  "codeowners": [
+    "@malamaker"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/malamaker/ha-flowq",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/malamaker/ha-flowq/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

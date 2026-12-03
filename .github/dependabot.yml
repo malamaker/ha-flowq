@@ -1,0 +1,22 @@
+# Keeps the SHA-pinned actions and the development dependencies current. The
+# pytest-homeassistant-custom-component bump moves the Home Assistant version
+# the tests run against, so it arrives as its own pull request.
+version: 2
+
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "build"

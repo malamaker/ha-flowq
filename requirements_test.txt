@@ -1,0 +1,6 @@
+# Development and test dependencies. pytest-homeassistant-custom-component pins
+# one Home Assistant release per version of itself (0.13.375 -> Home Assistant
+# 2026.10.4, Python 3.14+). Moving this pin moves the Home Assistant the tests
+# run against, so it is bumped on purpose, never floated.
+pytest-homeassistant-custom-component==0.13.375
+ruff==0.17.6

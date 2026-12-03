@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# Block commits that carry credential material into a public repository.
+#
+# Adapted from the FlowQ Connect sidecar's hook. Print-farm tooling logs carry
+# per-printer LAN access codes, presigned upload URLs and API keys, and an
+# excerpt pasted into a fixture, README or issue template carries them with it.
+# .gitignore covers the obvious files; this checks what is staged.
+#
+# Install:  make setup   (links this hook and hooks/commit-msg into .git/hooks)
+# Bypass (only when you have verified the match is a placeholder):
+#           git commit --no-verify
+
+set -uo pipefail
+
+fail=0
+report() {
+  if [[ $fail -eq 0 ]]; then
+    echo
+    echo "COMMIT BLOCKED — possible credential material in staged changes:"
+    echo
+  fi
+  fail=1
+  printf '  %-34s %s\n' "$1" "$2"
+}
+
+# Patterns are deliberately narrow: each matches the real shape of a credential
+# as print-farm tooling emits it, not a generic keyword. Access codes are exactly
+# 8 hex characters, so a redacted example such as "api_key":"<REDACTED>" passes
+# cleanly — a guard that blocks correct redactions is a guard that gets disabled.
+#
+# Patterns that are plain literals are written with a one-character class, e.g.
+# BEGIN CERTIFICAT[E], so this file does not match its own rules. Without that,
+# the guard cannot be committed to the repository it protects.
+scan() {
+  local label="$1" pattern="$2"
+  while IFS= read -r file; do
+    [[ -z "$file" ]] && continue
+    if git show ":$file" 2>/dev/null | grep -qiE "$pattern"; then
+      report "$label" "$file"
+    fi
+  done < <(git diff --cached --name-only --diff-filter=ACM)
+}
+
+scan "printer LAN access code"  '"api_key"[[:space:]]*:[[:space:]]*"[0-9a-fA-F]{8}"'
+scan "presigned URL signature"  'X-Amz-Signature=[A-Fa-f0-9]{16,}'
+scan "temporary session token"  'X-Amz-Security[-]Token='
+scan "private key block"        'BEGIN[ A-Z]*PRIVATE KEY'
+scan "certificate block"        'BEGIN CERTIFICAT[E]'
+scan "FlowQ API key"            '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.[A-Za-z0-9_-]{20,}'
+
+# Whole files that should never be tracked, in case .gitignore was bypassed.
+while IFS= read -r file; do
+  case "$file" in
+    *.log|*.pem|*.key|secrets.*|tools/leak-check.local)
+      report "protected file type" "$file" ;;
+  esac
+done < <(git diff --cached --name-only --diff-filter=ACM)
+
+# Printer serial numbers. Not credentials, but they identify a specific
+# operator's machines, and real ones have no place in a public repository.
+# Shape-matching cannot tell a real serial from a fake one, so placeholders
+# must contain EXAMPLE.
+while IFS= read -r file; do
+  [[ -z "$file" ]] && continue
+  if git show ":$file" 2>/dev/null \
+       | grep -oE '\b0[0-9][0-9A-Z]{13}\b' \
+       | grep -qv 'EXAMPLE'; then
+    report "printer serial" "$file"
+  fi
+done < <(git diff --cached --name-only --diff-filter=ACM)
+
+# The repository-wide sweep: site identifiers, over the
+# working tree. Run from the repository root so the guard sees the whole tree.
+if ! (cd "$(git rev-parse --show-toplevel)" && bash tools/leak-check.sh >/dev/null); then
+  report "leak check (tools/leak-check.sh)" "run it for details"
+fi
+
+if [[ $fail -ne 0 ]]; then
+  echo
+  echo "Redact the value, or unstage the file. If the match is genuinely a"
+  echo "placeholder, re-run with --no-verify."
+  echo
+  exit 1
+fi
+
+exit 0
