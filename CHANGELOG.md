@@ -4,7 +4,7 @@ All notable changes to this integration. The top entry's version must match
 `version` in `custom_components/flowq/manifest.json`; `make check` fails when
 they differ.
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-03
 
 ### Added
 - Integration skeleton installable through HACS as a custom repository.
