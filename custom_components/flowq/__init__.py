@@ -6,6 +6,8 @@ config entry is one FlowQ account; each printer it exposes is a device.
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.const import CONF_API_KEY, CONF_UNIT_OF_MEASUREMENT, Platform, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
@@ -17,6 +19,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 
 from .api import FlowQAuthError, FlowQClient
+from .config_flow import account_title
 from .const import DOMAIN, PRESSING_KEY, STORE_VERSION
 from .coordinator import FlowQConfigEntry, FlowQCoordinator
 
@@ -40,10 +43,19 @@ async def async_migrate_entry(hass: HomeAssistant, entry: FlowQConfigEntry) -> b
     left alone. An entry at 1.2 still loads in 0.1.0: Home Assistant accepts a
     higher minor version. A higher major version never reaches this function;
     Home Assistant refuses it first.
+
+    1.2 to 1.3: the account is titled "FlowQ" rather than "FlowQ (<key id>)".
+    Only the exact old title is replaced; any other is the user's own name.
     """
     if entry.minor_version < 2:
         _show_time_left_in_minutes(hass, entry)
         hass.config_entries.async_update_entry(entry, minor_version=2)
+    if entry.minor_version < 3:
+        updates: dict[str, Any] = {"minor_version": 3}
+        if entry.title == f"FlowQ ({entry.unique_id})":
+            others = hass.config_entries.async_entries(DOMAIN)
+            updates["title"] = account_title({e.title for e in others if e is not entry})
+        hass.config_entries.async_update_entry(entry, **updates)
     return True
 
 

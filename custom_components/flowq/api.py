@@ -40,6 +40,7 @@ all.
 
 from __future__ import annotations
 
+import logging
 import math
 from dataclasses import dataclass
 from typing import Any, Final
@@ -161,6 +162,12 @@ def _seconds_left(raw: Any) -> int | None:
     return value if value >= 0 else None
 
 
+_LOGGER = logging.getLogger(__name__)
+
+#: Listings already reported for carrying extra keys, so the log says it once.
+_WARNED_EXTRA: set[str] = set()
+
+
 def _rows(body: Any, wrapper: str) -> list[dict[str, Any]]:
     """The list of row objects from a bare array or a ``{wrapper: [...]}`` object.
 
@@ -171,6 +178,20 @@ def _rows(body: Any, wrapper: str) -> list[dict[str, Any]]:
     if isinstance(body, dict):
         if wrapper not in body:
             raise FlowQConnectionError("FlowQ listing object had no rows")
+        extra = sorted(set(body) - {wrapper})
+        if extra and wrapper not in _WARNED_EXTRA:
+            # Keys beside the rows could be paging (next, total, has_more):
+            # FlowQ has never sent any, and nothing here asks for a second
+            # page, so say so once rather than miss printers quietly. Names
+            # only; a value could be a cursor or anything else.
+            _WARNED_EXTRA.add(wrapper)
+            _LOGGER.warning(
+                "FlowQ's %s listing carried keys this integration does not read: %s."
+                " If FlowQ now pages its listings, printers beyond the first page"
+                " are not shown; please report it",
+                wrapper,
+                ", ".join(extra),
+            )
         body = body[wrapper]
     if not isinstance(body, list):
         raise FlowQConnectionError("FlowQ listing was not a list")

@@ -71,7 +71,7 @@ Home Assistant.
 | Time left | `time_left` | Sensor (duration, shown in minutes) | Time left on the current print, as FlowQ reports it. Unknown when nothing is printing. FlowQ reports seconds; Home Assistant shows whole minutes. To see hours instead, open the entity's settings and change **Unit of measurement**. |
 | Current file | `current_file` | Sensor | The file being printed. Unknown when nothing is printing or the print was not started through FlowQ. |
 | Ready | `ready` | Button | Tells FlowQ the printer's bed is clear, so FlowQ can start its next print. See [The Ready button](#the-ready-button) before automating it. |
-| FlowQ connection | `api_reachable` | Binary sensor (connectivity, diagnostic) | On the account's own device: on while Home Assistant can read FlowQ with this key, off when it cannot. It stays available while FlowQ is down, so an automation can react to the outage. |
+| Connection | `api_reachable` | Binary sensor (connectivity, diagnostic) | On the account's own device: on while Home Assistant can read FlowQ with this key, off when it cannot. It stays available while FlowQ is down, so an automation can react to the outage. |
 
 ## A dashboard card per printer
 
@@ -163,7 +163,7 @@ prints. FlowQ allows 300 requests a minute per account, shared with anything
 else using that account. If FlowQ asks it to slow down, nothing is sent until
 the wait FlowQ gave has passed. If one of the two requests fails, the entities
 show what the other one says; if both fail, the printers become unavailable and
-**FlowQ connection** turns off. A rejected key asks you to re-authenticate under
+**Connection** on the FlowQ device turns off. A rejected key asks you to re-authenticate under
 **Settings → Devices & services**.
 
 After a confirmed Ready press the integration reads FlowQ again straight away.
@@ -177,6 +177,13 @@ After a confirmed Ready press the integration reads FlowQ again straight away.
 - **A printer appears the first time FlowQ lists it as idle.** FlowQ has no
   list of an account's printers, only idle printers and active prints, so a
   printer that is busy when you set up appears once its current print ends.
+  A printer that is always printing, needs attention, or is offline in FlowQ
+  never appears until it goes idle once. If one is missing, check its state in
+  FlowQ. Once it is idle it is added within one update when **Add new printers
+  automatically** is on, or can be ticked under **Configure**.
+- **FlowQ's listings are read as one page.** FlowQ has never sent a paged
+  listing. If it ever does, the log warns once, naming the extra keys, so a
+  missing printer is not silent.
 - **Live status needs unique printer names.** FlowQ ties a print to its printer
   only by name. If two printers share a name, neither shows its prints until
   one is renamed in FlowQ. The log says so once.
@@ -188,7 +195,7 @@ After a confirmed Ready press the integration reads FlowQ again straight away.
 ## Troubleshooting
 
 - **"Could not reach FlowQ" during setup or printers unavailable:** check that
-  Home Assistant can reach the internet, then look at **FlowQ connection**.
+  Home Assistant can reach the internet, then look at **Connection** on the FlowQ device.
 - **A printer is missing:** it is busy, deselected in **Configure**, or new while
   automatic adding is off. Busy printers appear when FlowQ next lists them idle.
 - **Status reads unknown:** read the `raw_status` attribute; FlowQ sent a status

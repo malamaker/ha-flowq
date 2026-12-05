@@ -11,8 +11,18 @@ they differ.
   ("209 min", not "12,537.00 s"). Existing installs move once, when the entry
   is first loaded by this version; a unit you chose yourself is kept.
   Templates and automations that read the state as a number now get minutes.
+- The account is named "FlowQ" instead of "FlowQ (<key id>)", so the key's id
+  no longer shows on dashboards. Existing installs are renamed once; a name you
+  chose is kept. A second account is "FlowQ 2". Its connectivity sensor is now
+  called "Connection" (shown as "FlowQ Connection"); existing entity ids are
+  unchanged.
+- Configure explains why a printer may be missing: one appears only after FlowQ
+  has listed it as idle.
 
 ### Added
+- A warning in the log, once, if FlowQ's printer listings ever carry paging
+  keys, so a printer beyond the first page is not missed silently.
+
 - README: a copy-paste dashboard card that shows one printer, with its Ready
   button, on one card.
 

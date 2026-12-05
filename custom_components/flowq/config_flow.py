@@ -98,6 +98,19 @@ def _error_for(err: Exception) -> str:
     return "unknown"
 
 
+def account_title(taken: set[str]) -> str:
+    """ "FlowQ", or "FlowQ 2" and up when another account already has the name.
+
+    Until 0.1.1 the title was "FlowQ (<key id>)", which put the public half of
+    the API key on the account device for anyone looking at the dashboard.
+    """
+    title, n = "FlowQ", 1
+    while title in taken:
+        n += 1
+        title = f"FlowQ {n}"
+    return title
+
+
 def _printer_options(known: Mapping[str, str]) -> list[SelectOptionDict]:
     """Selector options, labelled by name; a repeated name gets its id's start."""
     names = list(known.values())
@@ -111,7 +124,7 @@ class FlowQConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up a FlowQ account."""
 
     VERSION = 1
-    MINOR_VERSION = 2
+    MINOR_VERSION = 3
 
     def __init__(self) -> None:
         self._api_key = ""
@@ -191,7 +204,7 @@ class FlowQConfigFlow(ConfigFlow, domain=DOMAIN):
         self, selected: list[str], *, auto_add: bool = DEFAULT_AUTO_ADD
     ) -> ConfigFlowResult:
         return self.async_create_entry(
-            title=f"FlowQ ({self._key_id})",
+            title=account_title({e.title for e in self._async_current_entries()}),
             data={CONF_API_KEY: self._api_key},
             options={
                 CONF_KNOWN: dict(self._known),
@@ -235,11 +248,9 @@ class FlowQConfigFlow(ConfigFlow, domain=DOMAIN):
                 elif check_account and not _same_account(known, idle, active):
                     return self.async_abort(reason="wrong_account")
                 else:
-                    updates: dict[str, Any] = {}
-                    if entry.title == f"FlowQ ({entry.unique_id})":
-                        updates["title"] = f"FlowQ ({kid})"
+                    # The title no longer names the key, so a new key leaves it be.
                     return self.async_update_reload_and_abort(
-                        entry, unique_id=kid, data_updates={CONF_API_KEY: api_key}, **updates
+                        entry, unique_id=kid, data_updates={CONF_API_KEY: api_key}
                     )
         return self.async_show_form(
             step_id="reauth_confirm",

@@ -79,7 +79,7 @@ async def test_full_setup_with_all_printers(
     assert result["type"] is FlowResultType.CREATE_ENTRY
     entry = result["result"]
     assert entry.unique_id == fx.KEY_ID
-    assert entry.title == f"FlowQ ({fx.KEY_ID})"
+    assert entry.title == "FlowQ"  # never the key id (story 408621)
     assert entry.data == {CONF_API_KEY: fx.API_KEY}
     assert entry.options == {
         CONF_KNOWN: {"p-a": "Bay 1", "p-b": "Bay 2", "p-c": "Bay 3"},
@@ -555,14 +555,16 @@ async def test_reauth_cannot_verify_while_no_printer_is_listed_then_completes(
     assert result["reason"] == "reauth_successful"
 
 
-async def test_reauth_updates_a_default_title_and_keeps_a_custom_one(
+async def test_reauth_never_puts_the_key_in_the_title(
     hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
 ) -> None:
+    """Story 408621: the title no longer names the key, so a new key leaves it be."""
     entry = _entry(hass)
+    hass.config_entries.async_update_entry(entry, title="FlowQ")
     _mock_account(aioclient_mock)
     result = await entry.start_reauth_flow(hass)
     await hass.config_entries.flow.async_configure(result["flow_id"], {CONF_API_KEY: OTHER_KEY})
-    assert entry.title == "FlowQ (otherkey)"
+    assert entry.title == "FlowQ"
 
     hass.config_entries.async_update_entry(entry, title="My farm")
     third = "thirdkey.yetanothersecret12345"
