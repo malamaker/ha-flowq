@@ -68,10 +68,42 @@ Home Assistant.
 | Entity | Key | Type | What it shows |
 |---|---|---|---|
 | Status | `status` | Sensor (enum) | FlowQ's status for the printer: preparing, starting, printing, idle, busy, ready, attention, paused, stopped, finished or error. A value FlowQ adds later reads unknown, and the `raw_status` attribute keeps the text. |
-| Time left | `time_left` | Sensor (duration, seconds) | Time left on the current print, as FlowQ reports it. Unknown when nothing is printing. |
+| Time left | `time_left` | Sensor (duration, shown in minutes) | Time left on the current print, as FlowQ reports it. Unknown when nothing is printing. FlowQ reports seconds; Home Assistant shows whole minutes. To see hours instead, open the entity's settings and change **Unit of measurement**. |
 | Current file | `current_file` | Sensor | The file being printed. Unknown when nothing is printing or the print was not started through FlowQ. |
 | Ready | `ready` | Button | Tells FlowQ the printer's bed is clear, so FlowQ can start its next print. See [The Ready button](#the-ready-button) before automating it. |
 | FlowQ connection | `api_reachable` | Binary sensor (connectivity, diagnostic) | On the account's own device: on while Home Assistant can read FlowQ with this key, off when it cannot. It stays available while FlowQ is down, so an automation can react to the outage. |
+
+## A dashboard card per printer
+
+Home Assistant's automatic dashboard gives each entity its own tile, so one
+printer spreads over four tiles. On that dashboard the Ready tile also reads
+**Unknown**: a button's state is the time it was last pressed, not anything
+about the printer.
+
+An Entities card puts one printer on one card, with Ready as a row that has a
+**Press** action. Edit a dashboard, add a card, choose **Manual**, and paste:
+
+```yaml
+type: entities
+title: Bay 1
+entities:
+  - entity: sensor.bay_1_status
+    name: Status
+  - entity: sensor.bay_1_time_left
+    name: Time left
+  - entity: sensor.bay_1_current_file
+    name: File
+  - entity: button.bay_1_ready
+    name: Ready
+```
+
+Replace `bay_1` with your printer's entity IDs: open the printer's device page
+(**Settings > Devices & services > FlowQ**) and each entity's settings show
+its ID. Add one card per printer; a dashboard of cards in a grid or masonry
+view fits a whole farm on one screen.
+
+Read [The Ready button](#the-ready-button) before you press it from a card: it
+starts the printer's next print.
 
 ## The Ready button
 

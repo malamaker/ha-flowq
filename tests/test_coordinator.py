@@ -158,7 +158,7 @@ async def test_0817_replay_with_wrapped_bodies(
     await _setup(hass, entry)
     assert set(_printer_devices(hass, entry)) == {"printer-a", "printer-b", "printer-c"}
     assert _state(hass, "sensor.printer_a_status") == "printing"
-    assert _state(hass, "sensor.printer_a_time_left") == "2520"
+    assert _state(hass, "sensor.printer_a_time_left") == "42.0"  # 2520 s, shown in minutes
     assert _state(hass, "sensor.printer_a_current_file") == "bracket_v3.3mf"
     assert _state(hass, "sensor.printer_b_status") == "finished"
     assert _state(hass, "sensor.printer_c_status") == "stopped"
@@ -230,7 +230,7 @@ async def test_the_running_row_wins_over_a_leftover_row(
     _mock(aioclient_mock, active=rows)
     await _setup(hass, _entry(hass))
     assert _state(hass, "sensor.bay_1_status") == "paused"
-    assert _state(hass, "sensor.bay_1_time_left") == "90"
+    assert _state(hass, "sensor.bay_1_time_left") == "1.5"  # 90 s in minutes
 
 
 # ── Entities (parent ACs 3, 11) ──────────────────────────────────────────────
@@ -315,7 +315,7 @@ async def test_active_failing_narrows_the_update_without_carrying_values_forward
 ) -> None:
     _mock(aioclient_mock)
     await _setup(hass, _entry(hass))
-    assert _state(hass, "sensor.bay_2_time_left") == "2520"
+    assert _state(hass, "sensor.bay_2_time_left") == "42.0"  # 2520 s in minutes
 
     _mock(aioclient_mock, active={"status": 500})
     await _tick(hass, freezer)
@@ -328,7 +328,7 @@ async def test_active_failing_narrows_the_update_without_carrying_values_forward
 
     _mock(aioclient_mock)
     await _tick(hass, freezer)
-    assert _state(hass, "sensor.bay_2_time_left") == "2520"
+    assert _state(hass, "sensor.bay_2_time_left") == "42.0"
     assert _lines(caplog, "active listing is answering again") == 1
 
 
