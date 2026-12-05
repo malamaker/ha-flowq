@@ -4,7 +4,7 @@ All notable changes to this integration. The top entry's version must match
 `version` in `custom_components/flowq/manifest.json`; `make check` fails when
 they differ.
 
-## [Unreleased]
+## [0.1.1] - 2026-12-05
 
 ### Changed
 - Time left is shown in whole minutes instead of seconds with two decimals

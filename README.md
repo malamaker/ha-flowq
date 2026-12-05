@@ -4,7 +4,7 @@ A [Home Assistant](https://www.home-assistant.io/) integration for print farms
 run with FlowQ. It talks to FlowQ's public API directly, so
 it needs a FlowQ API key and nothing installed on the farm.
 
-> **Status: first release, 0.1.0.** Setup, printer selection, printer status
+> **Status: 0.1.1.** Setup, printer selection, printer status
 > and the Ready button work. [CHANGELOG.md](CHANGELOG.md) tracks what is in
 > each release.
 
