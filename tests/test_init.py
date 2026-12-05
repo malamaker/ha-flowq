@@ -11,7 +11,7 @@ async def test_home_assistant_finds_the_custom_integration(hass: HomeAssistant) 
     integration = await async_get_integration(hass, DOMAIN)
     assert integration.domain == "flowq"
     assert not integration.is_built_in
-    assert str(integration.version) == "0.1.0"
+    assert str(integration.version) == "0.1.1"
 
 
 async def test_component_sets_up(hass: HomeAssistant) -> None:
