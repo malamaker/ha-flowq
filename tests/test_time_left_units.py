@@ -108,7 +108,7 @@ async def test_an_existing_entity_in_seconds_moves_to_minutes_once(
     await _printing(hass, aioclient_mock, freezer)
 
     assert entry.state is ConfigEntryState.LOADED
-    assert (entry.version, entry.minor_version) == (1, 2)
+    assert (entry.version, entry.minor_version) == (1, 3)
     state = hass.states.get(TIME_LEFT)
     assert state.attributes["unit_of_measurement"] == "min"
     assert float(state.state) * 60 == pytest.approx(12537, abs=1)
@@ -128,7 +128,7 @@ async def test_a_unit_the_user_chose_is_kept(
     await _setup(hass, entry)
 
     assert hass.states.get(TIME_LEFT).attributes["unit_of_measurement"] == "h"
-    assert entry.minor_version == 2
+    assert entry.minor_version == 3
     # A user's unit outranks sensor.private anyway, so check the migration left
     # the entity alone rather than only the outcome.
     assert "sensor.private" not in er.async_get(hass).async_get(entity_id).options

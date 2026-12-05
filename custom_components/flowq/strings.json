@@ -56,7 +56,7 @@
           "scan_interval": "Update interval"
         },
         "data_description": {
-          "printers": "Ticked printers are devices in Home Assistant. Unticking one removes its device and entities.",
+          "printers": "Ticked printers are devices in Home Assistant. Unticking one removes its device and entities. A printer appears here only after FlowQ has listed it as idle at least once; FlowQ has no list of an account's printers, only idle printers and running prints. If one is missing, let it finish its print or clear its error in FlowQ, then open this screen again.",
           "auto_add": "When FlowQ lists a printer this integration has not seen before, add it as a device without asking.",
           "scan_interval": "How often to read FlowQ, in seconds (15 to 3600). FlowQ allows 300 requests a minute per account, shared with anything else using it; each update makes two."
         }
@@ -66,7 +66,7 @@
   "entity": {
     "binary_sensor": {
       "api_reachable": {
-        "name": "FlowQ connection"
+        "name": "Connection"
       }
     },
     "button": {

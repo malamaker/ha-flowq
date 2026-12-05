@@ -323,7 +323,7 @@ async def test_active_failing_narrows_the_update_without_carrying_values_forward
     assert _state(hass, "sensor.bay_2_status") == "finished", "from the idle row"
     assert _state(hass, "sensor.bay_2_time_left") == STATE_UNKNOWN
     assert _state(hass, "sensor.bay_2_current_file") == STATE_UNKNOWN
-    assert _state(hass, "binary_sensor.flowq_keyid123_flowq_connection") == STATE_ON
+    assert _state(hass, "binary_sensor.flowq_connection") == STATE_ON
     assert _lines(caplog, "active listing is not answering") == 1
 
     _mock(aioclient_mock)
@@ -349,12 +349,12 @@ async def test_both_failing_makes_printers_unavailable_and_connectivity_off(
 ) -> None:
     _mock(aioclient_mock)
     await _setup(hass, _entry(hass))
-    assert _state(hass, "binary_sensor.flowq_keyid123_flowq_connection") == STATE_ON
+    assert _state(hass, "binary_sensor.flowq_connection") == STATE_ON
     _mock(aioclient_mock, idle={"status": 503}, active={"exc": TimeoutError()})
     await _tick(hass, freezer)
     for entity_id in ("sensor.bay_1_status", "sensor.bay_2_time_left", "sensor.bay_3_current_file"):
         assert _state(hass, entity_id) == STATE_UNAVAILABLE
-    assert _state(hass, "binary_sensor.flowq_keyid123_flowq_connection") == STATE_OFF
+    assert _state(hass, "binary_sensor.flowq_connection") == STATE_OFF
 
 
 async def test_ten_failures_then_recovery_log_one_line_each(
@@ -578,7 +578,7 @@ async def test_account_device_and_connectivity_sensor(
     )
     assert account.entry_type is dr.DeviceEntryType.SERVICE
     assert all(d.via_device_id == account.id for d in _printer_devices(hass, entry).values())
-    reachable = er.async_get(hass).async_get("binary_sensor.flowq_keyid123_flowq_connection")
+    reachable = er.async_get(hass).async_get("binary_sensor.flowq_connection")
     assert reachable.entity_category is er.EntityCategory.DIAGNOSTIC
     assert reachable.unique_id == f"{entry.entry_id}_api_reachable"
 

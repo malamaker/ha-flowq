@@ -158,7 +158,18 @@ def test_readme_entity_table_matches_the_registered_entities() -> None:
 @pytest.mark.parametrize(
     ("section", "phrases"),
     [
-        ("Known limitations", ["not reachability", "No progress percentage", "idle", "unique"]),
+        (
+            "Known limitations",
+            [
+                "not reachability",
+                "No progress percentage",
+                "idle",
+                "unique",
+                "If one is missing, check its state",
+                "one page",
+                "warns once",
+            ],
+        ),
         ("How the data updates", ["30 seconds", "300 requests"]),
         ("Removal", ["delete each entry", "Remove"]),
         ("Options", ["15 to 3600"]),
