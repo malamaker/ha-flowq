@@ -164,7 +164,7 @@ def test_readme_entity_table_matches_the_registered_entities() -> None:
         ("Options", ["15 to 3600"]),
         (
             "A dashboard card per printer",
-            ["type: entities", "button.bay_1_ready", "Unknown", "last pressed"],
+            ["type: entities", "button.bay_1_ready", "Unknown", "last pressed", "first press"],
         ),
         (
             "The Ready button",

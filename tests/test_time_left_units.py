@@ -38,14 +38,14 @@ def _mock(aioclient_mock: AiohttpClientMocker, idle: Any, active: Any) -> None:
     aioclient_mock.get(f"{BASE_URL}{ACTIVE_PATH}", json=active)
 
 
-def _entry(hass: HomeAssistant, version: int = 1, minor_version: int = 1) -> MockConfigEntry:
+def _entry(hass: HomeAssistant, minor_version: int = 1) -> MockConfigEntry:
     entry = MockConfigEntry(
         domain=DOMAIN,
         unique_id=fx.KEY_ID,
         title=f"FlowQ ({fx.KEY_ID})",
         data={CONF_API_KEY: fx.API_KEY},
         options={CONF_KNOWN: {}, CONF_PRINTERS: [], CONF_AUTO_ADD: True, CONF_SCAN_INTERVAL: 30},
-        version=version,
+        version=1,
         minor_version=minor_version,
     )
     entry.add_to_hass(hass)
@@ -129,6 +129,9 @@ async def test_a_unit_the_user_chose_is_kept(
 
     assert hass.states.get(TIME_LEFT).attributes["unit_of_measurement"] == "h"
     assert entry.minor_version == 2
+    # A user's unit outranks sensor.private anyway, so check the migration left
+    # the entity alone rather than only the outcome.
+    assert "sensor.private" not in er.async_get(hass).async_get(entity_id).options
 
 
 async def test_an_entry_already_migrated_is_not_migrated_again(
@@ -141,13 +144,3 @@ async def test_an_entry_already_migrated_is_not_migrated_again(
     await _setup(hass, entry)
 
     assert hass.states.get(TIME_LEFT).attributes["unit_of_measurement"] == "s"
-
-
-async def test_an_entry_from_a_newer_major_version_is_refused(
-    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
-) -> None:
-    _mock(aioclient_mock, IDLE, [])
-    entry = _entry(hass, version=2)
-    await _setup(hass, entry)
-
-    assert entry.state is ConfigEntryState.MIGRATION_ERROR

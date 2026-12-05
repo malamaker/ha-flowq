@@ -76,9 +76,9 @@ Home Assistant.
 ## A dashboard card per printer
 
 Home Assistant's automatic dashboard gives each entity its own tile, so one
-printer spreads over four tiles. On that dashboard the Ready tile also reads
-**Unknown**: a button's state is the time it was last pressed, not anything
-about the printer.
+printer spreads over four tiles. On that dashboard the Ready tile reads
+**Unknown** until its first press and then a time: a button's state is the
+time it was last pressed, not anything about the printer.
 
 An Entities card puts one printer on one card, with Ready as a row that has a
 **Press** action. Edit a dashboard, add a card, choose **Manual**, and paste:
