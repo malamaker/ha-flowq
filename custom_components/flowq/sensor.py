@@ -43,6 +43,11 @@ SENSORS: tuple[FlowQSensorDescription, ...] = (
         translation_key="time_left",
         device_class=SensorDeviceClass.DURATION,
         native_unit_of_measurement=UnitOfTime.SECONDS,
+        # Shown as "209 min" rather than "12,537.00 s". Home Assistant applies a
+        # suggested unit only when the entity is first registered; existing
+        # entities are moved by the version 1.2 migration in __init__.py.
+        suggested_unit_of_measurement=UnitOfTime.MINUTES,
+        suggested_display_precision=0,
         value=lambda p: p.time_left,
     ),
     FlowQSensorDescription(

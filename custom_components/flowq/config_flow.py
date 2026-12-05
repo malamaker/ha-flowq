@@ -111,6 +111,7 @@ class FlowQConfigFlow(ConfigFlow, domain=DOMAIN):
     """Set up a FlowQ account."""
 
     VERSION = 1
+    MINOR_VERSION = 2
 
     def __init__(self) -> None:
         self._api_key = ""

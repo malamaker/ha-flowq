@@ -4,6 +4,18 @@ All notable changes to this integration. The top entry's version must match
 `version` in `custom_components/flowq/manifest.json`; `make check` fails when
 they differ.
 
+## [Unreleased]
+
+### Changed
+- Time left is shown in whole minutes instead of seconds with two decimals
+  ("209 min", not "12,537.00 s"). Existing installs move once, when the entry
+  is first loaded by this version; a unit you chose yourself is kept.
+  Templates and automations that read the state as a number now get minutes.
+
+### Added
+- README: a copy-paste dashboard card that shows one printer, with its Ready
+  button, on one card.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added

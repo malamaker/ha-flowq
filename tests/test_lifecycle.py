@@ -163,6 +163,10 @@ def test_readme_entity_table_matches_the_registered_entities() -> None:
         ("Removal", ["delete each entry", "Remove"]),
         ("Options", ["15 to 3600"]),
         (
+            "A dashboard card per printer",
+            ["type: entities", "button.bay_1_ready", "Unknown", "last pressed", "first press"],
+        ),
+        (
             "The Ready button",
             ["next print", "on by default", "disable", "never retried", "may or may not"],
         ),
@@ -220,7 +224,9 @@ async def test_end_to_end_setup_status_update_reload_reauth(
     )
     await _tick(hass, freezer)
     assert hass.states.get("sensor.bay_1_status").state == "printing"
-    assert hass.states.get("sensor.bay_1_time_left").state == "900"
+    # 900 s, shown in minutes (story 408620).
+    time_left = hass.states.get("sensor.bay_1_time_left")
+    assert (time_left.state, time_left.attributes["unit_of_measurement"]) == ("15.0", "min")
     assert hass.states.get("sensor.bay_1_current_file").state == "a.3mf"
 
     # Reload keeps everything.

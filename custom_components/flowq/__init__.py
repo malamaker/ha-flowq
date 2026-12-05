@@ -6,11 +6,12 @@ config entry is one FlowQ account; each printer it exposes is a device.
 
 from __future__ import annotations
 
-from homeassistant.const import CONF_API_KEY, Platform
+from homeassistant.const import CONF_API_KEY, CONF_UNIT_OF_MEASUREMENT, Platform, UnitOfTime
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
@@ -28,6 +29,36 @@ PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR]
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the integration. Nothing to do until a config entry exists."""
     return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: FlowQConfigEntry) -> bool:
+    """Bring an entry written by an older version up to this one.
+
+    1.1 to 1.2: Time left is shown in minutes. A suggested unit reaches only
+    entities registered after it was added, so existing ones are moved here,
+    once, the way Home Assistant moves units itself. A unit the user chose is
+    left alone. An entry at 1.2 still loads in 0.1.0: Home Assistant accepts a
+    higher minor version. A higher major version never reaches this function;
+    Home Assistant refuses it first.
+    """
+    if entry.minor_version < 2:
+        _show_time_left_in_minutes(hass, entry)
+        hass.config_entries.async_update_entry(entry, minor_version=2)
+    return True
+
+
+def _show_time_left_in_minutes(hass: HomeAssistant, entry: FlowQConfigEntry) -> None:
+    registry = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if entity.domain != Platform.SENSOR or not entity.unique_id.endswith("_time_left"):
+            continue
+        if CONF_UNIT_OF_MEASUREMENT in entity.options.get(Platform.SENSOR, {}):
+            continue  # the user picked a unit
+        private = dict(entity.options.get(f"{Platform.SENSOR}.private") or {})
+        private["suggested_unit_of_measurement"] = UnitOfTime.MINUTES
+        registry.async_update_entity_options(
+            entity.entity_id, f"{Platform.SENSOR}.private", private
+        )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: FlowQConfigEntry) -> bool:
