@@ -65,6 +65,12 @@ async def test_an_entry_named_by_its_key_is_renamed_and_its_device_follows(
 ) -> None:
     _mock(aioclient_mock)
     entry = _entry(hass, f"FlowQ ({fx.KEY_ID})")
+    # The device an upgraded install already has, under the old name.
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, entry.entry_id)},
+        name=f"FlowQ ({fx.KEY_ID})",
+    )
     await _setup(hass, entry)
     assert entry.state is ConfigEntryState.LOADED
     assert (entry.title, entry.minor_version) == ("FlowQ", 3)
@@ -97,11 +103,6 @@ async def test_two_old_accounts_get_distinct_names(hass: HomeAssistant) -> None:
 # ── Paging is detected, not guessed ──────────────────────────────────────────
 
 
-@pytest.fixture(autouse=True)
-def _fresh_warnings(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(api, "_WARNED_EXTRA", set())
-
-
 def test_extra_keys_beside_the_rows_are_reported_once_by_name(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
@@ -111,7 +112,7 @@ def test_extra_keys_beside_the_rows_are_reported_once_by_name(
         api._rows(body, "printers")
     warnings = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
     assert len(warnings) == 1
-    assert "next, total" in warnings[0]
+    assert "'next', 'total'" in warnings[0]
     assert "cursor-secret-value" not in caplog.text
 
 

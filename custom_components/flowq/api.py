@@ -190,7 +190,7 @@ def _rows(body: Any, wrapper: str) -> list[dict[str, Any]]:
                 " If FlowQ now pages its listings, printers beyond the first page"
                 " are not shown; please report it",
                 wrapper,
-                ", ".join(extra),
+                ", ".join(repr(k[:40]) for k in extra),
             )
         body = body[wrapper]
     if not isinstance(body, list):

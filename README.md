@@ -182,8 +182,9 @@ After a confirmed Ready press the integration reads FlowQ again straight away.
   FlowQ. Once it is idle it is added within one update when **Add new printers
   automatically** is on, or can be ticked under **Configure**.
 - **FlowQ's listings are read as one page.** FlowQ has never sent a paged
-  listing. If it ever does, the log warns once, naming the extra keys, so a
-  missing printer is not silent.
+  listing. If a listing ever arrives as an object with keys beside its rows,
+  the log warns once, naming those keys. Paging signalled some other way, such
+  as in headers, would not be noticed.
 - **Live status needs unique printer names.** FlowQ ties a print to its printer
   only by name. If two printers share a name, neither shows its prints until
   one is renamed in FlowQ. The log says so once.
